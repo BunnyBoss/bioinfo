@@ -1,0 +1,199 @@
+/* bioinfo.si custom Starlight theme & component system */
+:root {
+  /* Dark mode (Starlight default on :root) */
+  --sl-color-accent-low: #0d3b38;
+  --sl-color-accent: #14b8a6;
+  --sl-color-accent-high: #99f6e4;
+
+  --bio-surface-tint: color-mix(in oklab, var(--sl-color-accent-low) 45%, transparent);
+  --bio-border-accent: #2dd4bf;
+  --bio-focus-ring: 2px solid var(--sl-color-accent-high);
+  --bio-ok-color: #34d399;
+  --bio-warn-color: #fbbf24;
+  --bio-info-color: #38bdf8;
+  --bio-muted-color: var(--sl-color-gray-2);
+
+  --sl-font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --sl-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  color-scheme: dark;
+  accent-color: #2dd4bf;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #ccfbf1;
+  --sl-color-accent: #0f766e;
+  --sl-color-accent-high: #115e59;
+
+  --bio-surface-tint: color-mix(in oklab, var(--sl-color-accent-low) 55%, white 45%);
+  --bio-border-accent: #0f766e;
+  --bio-focus-ring: 2px solid var(--sl-color-accent-high);
+  --bio-ok-color: #047857;
+  --bio-warn-color: #b45309;
+  --bio-info-color: #0369a1;
+  --bio-muted-color: var(--sl-color-gray-3);
+
+  color-scheme: light;
+  accent-color: #0f766e;
+}
+
+/* Colab Card & Shared Buttons */
+.bio-colab-card {
+  margin-block: 1.25rem;
+  padding: 1rem 1.25rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--sl-color-hairline);
+  background: var(--sl-color-bg-nav);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  container-type: inline-size;
+}
+
+.bio-colab-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.bio-colab-title {
+  font-weight: 600;
+  color: var(--sl-color-white);
+  margin: 0;
+}
+
+.bio-colab-actions {
+  display: flex;
+  flex-wrap: wrap;
+  flex-wrap: balance;
+  gap: 0.65rem;
+}
+
+.bio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  min-block-size: 2.35rem;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.bio-btn:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.bio-btn:focus-visible {
+  outline: var(--bio-focus-ring);
+  outline-offset: 2px;
+}
+
+.bio-btn-colab {
+  background: #f9ab00;
+  color: #111827;
+  border: 1px solid #b45309;
+}
+
+.bio-btn-secondary {
+  border: 1px solid var(--sl-color-gray-4);
+  background: var(--sl-color-bg);
+  color: var(--sl-color-white);
+}
+
+.bio-cta-box {
+  margin-block: 1.5rem;
+  padding: 1.15rem 1.35rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--bio-border-accent);
+  background: var(--bio-surface-tint);
+}
+
+.bio-cta-box h3,
+.bio-cta-box h4 {
+  margin-top: 0;
+}
+
+.bio-muted-note {
+  font-size: 0.85rem;
+  color: var(--bio-muted-color);
+  margin: 0;
+}
+
+/* Reusable Pill / Tag Tokens */
+.bio-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  flex-wrap: balance;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.bio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--sl-color-gray-4);
+  background: var(--sl-color-bg);
+  color: var(--sl-color-white);
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-decoration: none;
+  line-height: 1.4;
+}
+
+a.bio-pill:hover {
+  border-color: var(--bio-border-accent);
+  color: var(--sl-color-text-accent);
+}
+
+.bio-pill-accent {
+  border-color: var(--bio-border-accent);
+  background: var(--bio-surface-tint);
+  color: var(--sl-color-text-accent);
+}
+
+/* Scrollable Wide Diagrams (>=12px SVG labels stay crisp on narrow viewports) */
+.bio-diagram-scroll {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  padding-block: 0.25rem;
+}
+
+/* Native Checkbox Fallback when accent-color is unsupported */
+@supports not (accent-color: auto) {
+  .bio-check-input {
+    inline-size: 1.1rem;
+    block-size: 1.1rem;
+  }
+}
+
+/* Forced Colors (Windows High Contrast) safeguards */
+@media (forced-colors: active) {
+  .bio-colab-card,
+  .bio-cta-box,
+  .bio-pill,
+  .bio-btn {
+    border: 1px solid CanvasText;
+  }
+
+  [role='tab'][aria-selected='true']::after {
+    border-block-end: 3px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bio-btn {
+    transition: none;
+  }
+  .bio-btn:hover {
+    transform: none;
+  }
+}

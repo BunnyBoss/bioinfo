@@ -1,0 +1,72 @@
+---
+title: bioinfo.si — Bioinformatics Learning & Trends
+description: Free, structured bioinformatics curriculum, modern workflow frameworks, Google Colab labs, and field trends for students and practitioners.
+template: splash
+hero:
+  title: Learn Bioinformatics Without the Setup Wall
+  tagline: Structured basics, reproducible workflow frameworks, hands-on tutorials with Google Colab notebooks, and field trends—built for budding bioinformaticians and students.
+  image:
+    file: ../../assets/bioinfo-hero.svg
+    alt: DNA double helix and bioinformatics pipeline emblem for bioinfo.si
+  actions:
+    - text: Start Learning Roadmap
+      link: /start-here/roadmap/
+      icon: right-arrow
+    - text: Read Trends
+      link: /trends/
+      icon: open-book
+      variant: secondary
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import LatestTrends from '../../components/LatestTrends.astro';
+import NewsletterCta from '../../components/NewsletterCta.astro';
+import SupportBar from '../../components/SupportBar.astro';
+
+## Three Core Tracks on `bioinfo.si`
+
+<CardGrid stagger>
+  <Card title="1. Foundations & Tutorials" icon="open-book">
+    Master Unix pipes, `FASTA`/`FASTQ`/`BAM`/`VCF` formats, `Conda`/`Bioconda`, Python, and R—with inline Google Colab notebooks where hands-on coding helps.
+  </Card>
+  <Card title="2. Frameworks & Workflows" icon="setting">
+    Move beyond fragile bash scripts with reproducible workflow managers (`Nextflow`, `Snakemake`, `nf-core`), containers, and RNA-seq / single-cell ecosystems.
+  </Card>
+  <Card title="3. Bioinfo Trends & Careers" icon="rocket">
+    Concise digests of new methods, AI in structural & sequence biology, benchmark comparisons, and practical career advice for students.
+  </Card>
+  <Card title="4. Built to Stay Open" icon="laptop">
+    Zero server paywalls: tutorials stay free while optional starter templates, community tips, and sponsorships sustain future material.
+  </Card>
+</CardGrid>
+
+## Jump Straight Into a Track
+
+<CardGrid>
+  <LinkCard
+    title="4-Stage Learning Roadmap"
+    description="Step-by-step path whether you are coming from wet-lab biology or computer science."
+    href="/start-here/roadmap/"
+  />
+  <LinkCard
+    title="Biological File Formats Cheat Sheet"
+    description="FASTA, FASTQ, SAM/BAM/CRAM, VCF, and GFF3/GTF explained with quick shell one-liners."
+    href="/basics/01-file-formats/"
+  />
+  <LinkCard
+    title="Nextflow vs. Snakemake Guide"
+    description="How to pick a workflow manager and structure reproducible genomics pipelines."
+    href="/frameworks/01-workflow-managers/"
+  />
+  <LinkCard
+    title="Support & Open Mission"
+    description="How bioinfo.si keeps foundational tutorials free while growing sustainably."
+    href="/support/"
+  />
+</CardGrid>
+
+<LatestTrends limit={3} />
+
+<NewsletterCta />
+
+<SupportBar />

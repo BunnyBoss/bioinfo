@@ -1,0 +1,156 @@
+<section class="bio-wf-wrap not-content" aria-label="Nextflow vs Snakemake execution models">
+  <div class="bio-wf-grid">
+    <article class="bio-wf-card">
+      <header>
+        <span class="bio-pill bio-pill-accent">Push Model</span>
+        <h3>Nextflow Dataflow Channels</h3>
+      </header>
+      <p class="bio-muted-note">
+        Input files enter channels and flow forward into isolated container processes as items arrive.
+      </p>
+      <div class="bio-diagram-scroll">
+        <svg viewBox="0 0 380 154" role="img" aria-label="Nextflow push channel diagram from FASTQ channel through FASTQC and ALIGN to MultiQC" class="bio-wf-svg">
+          <defs>
+            <marker id="arrow-nf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" class="wf-arrow-head" />
+            </marker>
+          </defs>
+          <rect x="6" y="55" width="110" height="42" rx="8" class="wf-node-accent" />
+          <text x="61" y="80" text-anchor="middle" font-size="12" font-weight="600" class="wf-text">Channel: FASTQ</text>
+
+          <line x1="118" y1="68" x2="144" y2="38" class="wf-edge" marker-end="url(#arrow-nf)" />
+          <line x1="118" y1="84" x2="144" y2="114" class="wf-edge" marker-end="url(#arrow-nf)" />
+
+          <rect x="148" y="16" width="104" height="40" rx="8" class="wf-node" />
+          <text x="200" y="40" text-anchor="middle" font-size="12" font-weight="600" class="wf-text">FASTQC</text>
+
+          <rect x="148" y="96" width="104" height="40" rx="8" class="wf-node" />
+          <text x="200" y="120" text-anchor="middle" font-size="12" font-weight="600" class="wf-text">ALIGN (BAM)</text>
+
+          <line x1="254" y1="36" x2="280" y2="68" class="wf-edge" marker-end="url(#arrow-nf)" />
+          <line x1="254" y1="116" x2="280" y2="84" class="wf-edge" marker-end="url(#arrow-nf)" />
+
+          <rect x="284" y="55" width="90" height="42" rx="8" class="wf-node-accent" />
+          <text x="329" y="80" text-anchor="middle" font-size="12" font-weight="600" class="wf-text">MultiQC</text>
+        </svg>
+      </div>
+    </article>
+
+    <article class="bio-wf-card">
+      <header>
+        <span class="bio-pill">Pull Model</span>
+        <h3>Snakemake Target DAG</h3>
+      </header>
+      <p class="bio-muted-note">
+        Starts from requested target files in <code>rule all</code> and resolves missing upstream rules backward.
+      </p>
+      <div class="bio-diagram-scroll">
+        <svg viewBox="0 0 380 154" role="img" aria-label="Snakemake pull DAG starting at rule all and resolving missing BAM and FastQC targets backward to FASTQ inputs" class="bio-wf-svg">
+          <defs>
+            <marker id="arrow-sm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" class="wf-arrow-head" />
+            </marker>
+          </defs>
+          <rect x="6" y="55" width="104" height="42" rx="8" class="wf-node-accent" />
+          <text x="58" y="80" text-anchor="middle" font-size="12" font-weight="600" class="wf-text">rule all (goal)</text>
+
+          <line x1="112" y1="68" x2="138" y2="38" class="wf-edge" marker-end="url(#arrow-sm)" />
+          <line x1="112" y1="84" x2="138" y2="114" class="wf-edge" marker-end="url(#arrow-sm)" />
+
+          <rect x="142" y="16" width="100" height="40" rx="8" class="wf-node" />
+          <text x="192" y="40" text-anchor="middle" font-size="12" font-weight="600" class="wf-text">needs qc.html</text>
+
+          <rect x="142" y="96" width="100" height="40" rx="8" class="wf-node" />
+          <text x="192" y="120" text-anchor="middle" font-size="12" font-weight="600" class="wf-text">needs .bam</text>
+
+          <line x1="244" y1="36" x2="266" y2="68" class="wf-edge" marker-end="url(#arrow-sm)" />
+          <line x1="244" y1="116" x2="266" y2="84" class="wf-edge" marker-end="url(#arrow-sm)" />
+
+          <rect x="270" y="55" width="104" height="42" rx="8" class="wf-node-accent" />
+          <text x="322" y="80" text-anchor="middle" font-size="12" font-weight="600" class="wf-text">reads.fastq.gz</text>
+        </svg>
+      </div>
+    </article>
+  </div>
+</section>
+
+<style>
+  .bio-wf-wrap {
+    margin-block: 1.5rem;
+    container-type: inline-size;
+  }
+
+  .bio-wf-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  @container (min-width: 560px) {
+    .bio-wf-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .bio-wf-card {
+    padding: 1rem 1.1rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg-nav);
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    min-inline-size: 0;
+  }
+
+  .bio-wf-card header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .bio-wf-card h3 {
+    margin: 0;
+    font-size: 1.02rem;
+    color: var(--sl-color-white);
+  }
+
+  .bio-wf-svg {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 250px;
+    block-size: auto;
+  }
+
+  .wf-node {
+    fill: var(--sl-color-bg);
+    stroke: var(--sl-color-gray-4);
+    stroke-width: 1.5;
+  }
+
+  .wf-node-accent {
+    fill: var(--bio-surface-tint);
+    stroke: var(--bio-border-accent);
+    stroke-width: 1.8;
+  }
+
+  .wf-text {
+    fill: var(--sl-color-white);
+  }
+
+  .wf-edge {
+    stroke: var(--bio-border-accent);
+    stroke-width: 1.8;
+  }
+
+  .wf-arrow-head {
+    fill: var(--bio-border-accent);
+  }
+
+  @media (forced-colors: active) {
+    .bio-wf-card {
+      border: 1px solid CanvasText;
+    }
+  }
+</style>

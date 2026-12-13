@@ -1,0 +1,30 @@
+---
+title: "Hands-On: RNA-seq Count Exploration"
+description: Tutorial on library-size normalization, sample PCA, and exploratory volcano plots with a runnable Google Colab notebook.
+sidebar:
+  order: 3
+---
+
+import ColabButton from '../../../components/ColabButton.astro';
+import SupportBar from '../../../components/SupportBar.astro';
+
+Before running negative-binomial differential expression frameworks (`DESeq2`, `edgeR`, or `PyDESeq2`), analysts inspect library depths, filter low-count genes, and verify replicate clustering with PCA.
+
+<ColabButton
+  notebookPath="public/notebooks/02-rnaseq-exploration-starter.ipynb"
+  title="Hands-On Notebook: RNA-seq Exploration, PCA & Volcano Plot"
+  runtimeNote="Runs free on Google Colab using pre-installed numpy, pandas, scipy, scikit-learn, and matplotlib."
+/>
+
+## Workflow Steps
+
+1. **Low-count gene filtering:** Drop genes with tiny total counts across samples to reduce noise and preserve statistical power after multiple-testing adjustment.
+2. **Normalization (`log2(CPM + 1)`):** Convert raw counts to Counts Per Million so samples with deeper sequencing do not skew exploratory visualizations.
+3. **Sample PCA:** Project normalized expression profiles into 2D (`PC1` vs `PC2`) to confirm replicates cluster by condition and catch outlier samples early.
+4. **Multiple-testing correction & volcano plot:** Adjust raw p-values with Benjamini-Hochberg FDR and highlight genes passing both statistical (`FDR < 0.05`) and biological (`|log2FC| >= 1`) thresholds.
+
+:::caution[Exploratory QC vs. Formal Differential Modeling]
+The Colab notebook uses `log2(CPM + 1)` + Welch's t-test purely to teach normalization, PCA, and volcano plotting quickly in Python. For real RNA-seq differential expression analysis, use count-based negative-binomial models such as **`DESeq2`**, **`edgeR`**, or **`PyDESeq2`**.
+:::
+
+<SupportBar />

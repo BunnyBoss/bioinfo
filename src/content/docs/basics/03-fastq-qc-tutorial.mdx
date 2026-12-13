@@ -1,0 +1,48 @@
+---
+title: "Hands-On: FASTQ QC & Biopython"
+description: Tutorial on parsing sequencing reads, inspecting Phred+33 quality scores, and plotting GC% distributions with an accompanying Google Colab notebook.
+sidebar:
+  order: 3
+---
+
+import ColabButton from '../../../components/ColabButton.astro';
+import SupportBar from '../../../components/SupportBar.astro';
+
+Once you understand the 4-line structure of a `FASTQ` file (see [Biological File Formats](/basics/01-file-formats/)), the next step is writing Python code to inspect read quality, GC% balance, and 3' base-quality decay.
+
+<ColabButton
+  notebookPath="public/notebooks/01-fastq-qc-and-biopython.ipynb"
+  title="Hands-On Notebook: FASTQ QC & Biopython"
+  runtimeNote="Optional free Google Colab notebook — installs biopython + matplotlib and generates a sample 250-read FASTQ."
+/>
+
+## Key Concepts Covered
+
+1. **Parsing 4-line FASTQ records safely** with `Bio.SeqIO.parse(..., "fastq")`.
+2. **Decoding Phred+33 quality scores** (`Q20` = 99% accuracy, `Q30` = 99.9% accuracy).
+3. **Spotting 3' quality drop-offs** with a per-base mean Phred plot across sequencing cycles.
+4. **Checking GC% distribution** to detect unexpected sequence composition shifts or contamination.
+5. **Filtering noisy reads** and exporting a cleaned `filtered_reads.fastq` file.
+
+## Minimal Python Snippet (`Biopython`)
+
+```python
+from Bio import SeqIO
+from Bio.SeqUtils import gc_fraction
+
+records = list(SeqIO.parse("sample_reads.fastq", "fastq"))
+kept = [
+    rec for rec in records
+    if sum(rec.letter_annotations["phred_quality"]) / len(rec) >= 28
+]
+print(f"Kept {len(kept)} / {len(records)} reads")
+print(f"First read GC%: {gc_fraction(kept[0].seq) * 100:.1f}%")
+```
+
+## Practice Exercise
+
+After running the notebook cells, try trimming the last 10 bp of every read (`rec[:65]`) before filtering:
+- Notice how much the pass rate increases when degraded 3' bases are trimmed first.
+- Think about why tools like `fastp` and `trimmomatic` automate sliding-window quality trimming before alignment.
+
+<SupportBar />

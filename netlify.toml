@@ -1,0 +1,35 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# 1. Global security headers (placed first so path-specific rules below take precedence)
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# 2. Content-hashed Astro/Vite assets
+[[headers]]
+  for = "/_astro/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# 3. Unhashed Pagefind search index, JS, and WASM (must NOT be immutable)
+[[headers]]
+  for = "/pagefind/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# 4. Force clean download & MIME type for Colab/Jupyter notebooks
+[[headers]]
+  for = "/notebooks/*.ipynb"
+  [headers.values]
+    Content-Type = "application/x-ipynb+json"
+    Content-Disposition = "attachment"
+    Cache-Control = "public, max-age=0, must-revalidate"

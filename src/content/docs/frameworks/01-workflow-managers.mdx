@@ -1,0 +1,83 @@
+---
+title: Nextflow vs. Snakemake Guide
+description: Moving from brittle bash scripts to reproducible, scalable bioinformatics workflow managers.
+sidebar:
+  order: 1
+---
+
+import WorkflowDiagram from '../../../components/WorkflowDiagram.astro';
+
+When a project grows from 2 samples to 200 samples, raw bash `for` loops break quickly: jobs fail halfway through, cluster schedulers (`Slurm`) reject hard-coded paths, and collaborators cannot reproduce tool versions.
+
+Modern bioinformatics solves this with **workflow managers**—most commonly **Nextflow** and **Snakemake**.
+
+<WorkflowDiagram />
+
+## Head-to-Head Comparison
+
+| Dimension | Nextflow (+ `nf-core`) | Snakemake |
+| :--- | :--- | :--- |
+| **Core Model** | Dataflow channels (push-based reactive streams) | File-target DAG (pull-based rules, like `make`) |
+| **Syntax** | Groovy-based DSL2 | Python-based rules (`Snakefile`) |
+| **Biggest Strength** | Cloud/HPC portability (`Slurm`, AWS, GCP) & `nf-core` standardized pipelines | Quick custom research pipelines & tight Python/Conda integration |
+| **Containers** | First-class Docker / Singularity / Apptainer / BioContainers | Supports Conda per-rule, Docker, and Apptainer |
+| **Learning Curve** | Moderate (DSL2 concepts take a weekend) | Gentle if you already write Python |
+
+---
+
+## Minimal Snakemake Example
+
+Snakemake thinks backwards from desired output files:
+
+```python
+SAMPLES = ["ctrl_1", "treat_1"]
+
+rule all:
+    input:
+        expand("results/qc/{sample}_fastqc.html", sample=SAMPLES)
+
+rule fastqc:
+    input:
+        "data/{sample}.fastq.gz"
+    output:
+        html="results/qc/{sample}_fastqc.html",
+        zip="results/qc/{sample}_fastqc.zip"
+    conda:
+        "envs/qc.yaml"
+    shell:
+        "fastqc {input} -o results/qc/"
+```
+
+---
+
+## Minimal Nextflow DSL2 Example
+
+Nextflow pushes data items through channels into isolated processes:
+
+```groovy
+process FASTQC {
+    container 'quay.io/biocontainers/fastqc:0.12.1--hdfd78af_0'
+    publishDir 'results/qc', mode: 'copy'
+
+    input:
+    path reads
+
+    output:
+    path "*_fastqc.{html,zip}"
+
+    script:
+    """
+    fastqc ${reads}
+    """
+}
+
+workflow {
+    Channel.fromPath('data/*.fastq.gz') | FASTQC
+}
+```
+
+## Which Should a Student Learn First?
+
+- **Start with Snakemake** if you are building a custom MSc/PhD thesis analysis in Python and want clean per-step Conda reproducibility fast.
+- **Learn Nextflow + `nf-core`** early if you aim for industry, clinical genomics, or running proven community pipelines (`nf-core/rnaseq`, `nf-core/sarek`, `nf-core/scrnaseq`).
+- Either way, pair your workflows with **containers** (`Docker` locally, `Apptainer`/`Singularity` on academic HPC clusters) so your results stay identical years later.

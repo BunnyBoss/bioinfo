@@ -1,0 +1,37 @@
+---
+import { SITE_CONFIG } from '../config/site';
+
+const { kofiUrl, githubSponsorsUrl, storeUrl } = SITE_CONFIG.support;
+const hasAnyLink = Boolean(kofiUrl || githubSponsorsUrl || storeUrl);
+---
+
+<div class="bio-cta-box not-content">
+  <h3>Keep core bioinfo.si resources free for students</h3>
+  <p>
+    Foundational guides and Google Colab labs on <strong>bioinfo.si</strong> are open and free.
+    Optional community tips, starter kits, and sponsorships cover domain renewal and fund deeper pipeline tutorials.
+  </p>
+  {hasAnyLink ? (
+    <div class="bio-colab-actions">
+      {kofiUrl && (
+        <a href={kofiUrl} target="_blank" rel="noopener noreferrer" class="bio-btn bio-btn-colab">
+          Support on Ko-fi ↗
+        </a>
+      )}
+      {githubSponsorsUrl && (
+        <a href={githubSponsorsUrl} target="_blank" rel="noopener noreferrer" class="bio-btn bio-btn-secondary">
+          GitHub Sponsors ↗
+        </a>
+      )}
+      {storeUrl && (
+        <a href={storeUrl} target="_blank" rel="noopener noreferrer" class="bio-btn bio-btn-secondary">
+          Templates & Kits ↗
+        </a>
+      )}
+    </div>
+  ) : (
+    <p class="bio-muted-note">
+      Add your Ko-fi, GitHub Sponsors, or Lemon Squeezy URL in <code>src/config/site.ts</code> when you are ready to accept support.
+    </p>
+  )}
+</div>

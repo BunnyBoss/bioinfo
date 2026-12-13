@@ -1,0 +1,470 @@
+---
+const samplePresets = [
+  { char: '!', label: '! (Q0)' },
+  { char: '+', label: '+ (Q10)' },
+  { char: '5', label: '5 (Q20)' },
+  { char: '?', label: '? (Q30)' },
+  { char: 'I', label: 'I (Q40)' },
+];
+---
+
+<section class="bio-fv not-content" data-fv-root aria-label="Interactive file format visualizer">
+  <div class="bio-fv-tablist" role="tablist" aria-label="Choose format explorer">
+    <button
+      type="button"
+      role="tab"
+      id="fv-tab-fastq"
+      aria-selected="true"
+      data-fv-tab="fastq"
+      tabindex="0"
+    >
+      FASTQ &amp; Phred+33
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="fv-tab-coords"
+      aria-selected="false"
+      data-fv-tab="coords"
+      tabindex="-1"
+    >
+      BED vs. GFF3/GTF
+    </button>
+  </div>
+
+  <div class="bio-fv-panels">
+    <div role="tabpanel" id="fv-panel-fastq" aria-labelledby="fv-tab-fastq" tabindex="0">
+      <div class="bio-fv-panel-inner">
+        <p class="bio-fv-intro">
+          A FASTQ record always spans <strong>4 lines</strong>. Line 4 encodes one ASCII character per base using <code>Q = ord(char) - 33</code>.
+        </p>
+
+        <div class="bio-fastq-lines" aria-label="4-line FASTQ example">
+          <div class="bio-fq-row"><span class="bio-fq-tag">Line 1 (@ ID)</span><code>@READ_0001 length=35</code></div>
+          <div class="bio-fq-row"><span class="bio-fq-tag">Line 2 (Seq)</span><code>AGCTTAGCTAGCTACCTATATCTTGGTCTTGGCCG</code></div>
+          <div class="bio-fq-row"><span class="bio-fq-tag">Line 3 (+)</span><code>+</code></div>
+          <div class="bio-fq-row"><span class="bio-fq-tag">Line 4 (Qual)</span><code>IIIIIIIIIIIIIIIIIIIIIIIIIHGGGFFFDDD</code></div>
+        </div>
+
+        <div class="bio-phred-calc">
+          <div class="bio-phred-controls">
+            <label class="bio-phred-input-label" for="fv-char-input">
+              Inspect quality character:
+              <input
+                id="fv-char-input"
+                type="text"
+                maxlength="1"
+                value="?"
+                class="bio-phred-input"
+                aria-label="Single Phred+33 ASCII character"
+              />
+            </label>
+            <div class="bio-pill-row" aria-label="Preset Phred quality characters">
+              {samplePresets.map((p) => (
+                <button type="button" class="bio-pill bio-preset-btn" data-preset-char={p.char}>
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <dl class="bio-phred-readout" aria-live="polite">
+            <div>
+              <dt>ASCII Code</dt>
+              <dd data-out-ascii>63</dd>
+            </div>
+            <div>
+              <dt>Phred Score (Q)</dt>
+              <dd data-out-q>Q30</dd>
+            </div>
+            <div>
+              <dt>Error Rate</dt>
+              <dd data-out-err>1 in 1,000</dd>
+            </div>
+            <div>
+              <dt>Base Accuracy</dt>
+              <dd data-out-acc>99.900%</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="fv-panel-coords" aria-labelledby="fv-tab-coords" hidden="until-found">
+      <div class="bio-fv-panel-inner">
+        <p class="bio-fv-intro">
+          Comparing the same <strong>first 5 bases</strong> (<code>A T G C G</code>) across coordinate systems prevents off-by-one interval bugs.
+        </p>
+
+        <div class="bio-diagram-scroll">
+          <svg
+            viewBox="0 0 580 220"
+            role="img"
+            aria-label="Comparison of 0-based half-open BED interval 0 to 5 versus 1-based closed GFF3 interval 1 to 5 on a 10-base sequence"
+            class="bio-coord-svg"
+          >
+            <text x="20" y="22" class="svg-muted" font-size="12">0-based boundaries (BED):</text>
+            {['A', 'T', 'G', 'C', 'G', 'A', 'T', 'T', 'A', 'C'].map((base, i) => {
+              const x = 24 + i * 52;
+              const isSelected = i < 5;
+              return (
+                <g>
+                  <text x={x} y="42" text-anchor="middle" class="svg-muted" font-size="12">{i}</text>
+                  <rect
+                    x={x}
+                    y="52"
+                    width="50"
+                    height="36"
+                    rx="6"
+                    class={isSelected ? 'svg-box-active' : 'svg-box'}
+                  />
+                  <text x={x + 25} y="75" text-anchor="middle" class="svg-base" font-size="14" font-weight="700">{base}</text>
+                  <text x={x + 25} y="106" text-anchor="middle" class="svg-muted" font-size="12">{i + 1}</text>
+                </g>
+              );
+            })}
+            <text x="544" y="42" text-anchor="middle" class="svg-muted" font-size="12">10</text>
+            <text x="20" y="124" class="svg-muted" font-size="12">1-based base positions (GFF3 / GTF / VCF):</text>
+
+            <!-- BED span [0, 5) aligned exactly over first 5 bases (x=24..282) -->
+            <rect x="24" y="140" width="258" height="28" rx="6" class="svg-bar-bed" />
+            <text x="153" y="158" text-anchor="middle" class="svg-bar-text" font-size="12" font-weight="600">
+              BED: [0, 5) → 5 − 0 = 5 bp
+            </text>
+            <text x="294" y="158" class="svg-muted" font-size="12">start=0 (inclusive), end=5 (exclusive)</text>
+
+            <!-- GFF3 span [1, 5] aligned exactly over first 5 bases (x=24..282) -->
+            <rect x="24" y="178" width="258" height="28" rx="6" class="svg-bar-gff" />
+            <text x="153" y="196" text-anchor="middle" class="svg-bar-text" font-size="12" font-weight="600">
+              GFF3: [1, 5] → 5 − 1 + 1 = 5 bp
+            </text>
+            <text x="294" y="196" class="svg-muted" font-size="12">start=1 (inclusive), end=5 (inclusive)</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  function initFormatVisualizer() {
+    const roots = document.querySelectorAll('[data-fv-root]');
+    roots.forEach((root) => {
+      if (!(root instanceof HTMLElement)) return;
+
+      const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+      const panels = Array.from(root.querySelectorAll<HTMLElement>('[role="tabpanel"]'));
+
+      function selectTab(name: string, moveFocus = false) {
+        tabs.forEach((tab) => {
+          const active = tab.dataset.fvTab === name;
+          tab.setAttribute('aria-selected', String(active));
+          tab.tabIndex = active ? 0 : -1;
+          if (active && moveFocus) tab.focus();
+        });
+        panels.forEach((panel) => {
+          const matches = panel.id === `fv-panel-${name}`;
+          if (matches) {
+            panel.removeAttribute('hidden');
+            panel.tabIndex = 0;
+          } else {
+            panel.setAttribute('hidden', 'until-found');
+            panel.removeAttribute('tabindex');
+          }
+        });
+      }
+
+      tabs.forEach((tab, idx) => {
+        tab.addEventListener('click', () => {
+          if (tab.dataset.fvTab) selectTab(tab.dataset.fvTab);
+        });
+        tab.addEventListener('keydown', (e) => {
+          let next: number | null = null;
+          if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+          if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+          if (e.key === 'Home') next = 0;
+          if (e.key === 'End') next = tabs.length - 1;
+          if (next !== null) {
+            e.preventDefault();
+            const target = tabs[next];
+            if (target?.dataset.fvTab) selectTab(target.dataset.fvTab, true);
+          }
+        });
+      });
+
+      root.addEventListener('beforematch', (e) => {
+        const panel = (e.target as HTMLElement | null)?.closest('[role="tabpanel"]');
+        if (panel?.id?.startsWith('fv-panel-')) {
+          selectTab(panel.id.replace('fv-panel-', ''));
+        }
+      });
+
+      const input = root.querySelector<HTMLInputElement>('#fv-char-input');
+      const outAscii = root.querySelector<HTMLElement>('[data-out-ascii]');
+      const outQ = root.querySelector<HTMLElement>('[data-out-q]');
+      const outErr = root.querySelector<HTMLElement>('[data-out-err]');
+      const outAcc = root.querySelector<HTMLElement>('[data-out-acc]');
+      const presetBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-preset-char]'));
+
+      function updatePhred(charStr: string) {
+        if (!charStr) return;
+        const code = charStr.charCodeAt(0);
+        const q = code - 33;
+        if (outAscii) outAscii.textContent = String(code);
+        if (q < 0 || q > 93) {
+          if (outQ) outQ.textContent = 'Out of range';
+          if (outErr) outErr.textContent = 'Use ASCII ! (33) to ~ (126)';
+          if (outAcc) outAcc.textContent = '—';
+          return;
+        }
+        const errProb = Math.pow(10, -q / 10);
+        const oneIn = Math.round(1 / errProb).toLocaleString('en-US');
+        const acc = ((1 - errProb) * 100).toFixed(q >= 30 ? 3 : 1);
+        if (outQ) outQ.textContent = `Q${q}`;
+        if (outErr) outErr.textContent = `1 in ${oneIn}`;
+        if (outAcc) outAcc.textContent = `${acc}%`;
+      }
+
+      input?.addEventListener('input', () => {
+        const val = input.value.slice(-1);
+        input.value = val;
+        if (val) updatePhred(val);
+      });
+
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ch = btn.dataset.presetChar;
+          if (!ch || !input) return;
+          input.value = ch;
+          updatePhred(ch);
+        });
+      });
+
+      updatePhred(input?.value || '?');
+    });
+  }
+
+  initFormatVisualizer();
+</script>
+
+<style>
+  .bio-fv {
+    margin-block: 1.5rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg-nav);
+    container-type: inline-size;
+  }
+
+  .bio-fv-tablist {
+    display: flex;
+    overflow-x: auto;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem 0;
+    border-block-end: 1px solid var(--sl-color-hairline);
+  }
+
+  .bio-fv-tablist [role='tab'] {
+    position: relative;
+    flex: none;
+    background: transparent;
+    border: none;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--sl-color-gray-2);
+    cursor: pointer;
+  }
+
+  .bio-fv-tablist [role='tab'][aria-selected='true'] {
+    color: var(--sl-color-text-accent);
+  }
+
+  .bio-fv-tablist [role='tab'][aria-selected='true']::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    border-block-end: 3px solid var(--bio-border-accent);
+  }
+
+  .bio-fv-tablist [role='tab']:focus-visible {
+    outline: var(--bio-focus-ring);
+    outline-offset: -2px;
+  }
+
+  /* Keep hidden=until-found panels non-blocking & stack active panel above inactive */
+  .bio-fv-panels {
+    display: grid;
+  }
+
+  .bio-fv-panels > [role='tabpanel'] {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+  }
+
+  .bio-fv-panels > [role='tabpanel'][hidden] {
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .bio-fv-panels > [role='tabpanel']:not([hidden]) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .bio-fv-panel-inner {
+    padding: 1rem 1.15rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .bio-fv-intro {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--sl-color-gray-2);
+  }
+
+  .bio-fastq-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.75rem;
+    border-radius: 0.55rem;
+    border: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg);
+    overflow-x: auto;
+  }
+
+  .bio-fq-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    align-items: center;
+    font-family: var(--sl-font-mono);
+    font-size: 0.84rem;
+  }
+
+  .bio-fq-tag {
+    min-inline-size: 8.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--sl-color-text-accent);
+  }
+
+  .bio-phred-calc {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.85rem;
+    border-radius: 0.55rem;
+    border: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg);
+  }
+
+  .bio-phred-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .bio-phred-input-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+
+  .bio-phred-input {
+    inline-size: 2.6rem;
+    block-size: 2.1rem;
+    text-align: center;
+    font-family: var(--sl-font-mono);
+    font-size: 1rem;
+    font-weight: 700;
+    border-radius: 0.4rem;
+    border: 1px solid var(--bio-border-accent);
+    background: var(--sl-color-bg-nav);
+    color: var(--sl-color-white);
+  }
+
+  .bio-preset-btn {
+    cursor: pointer;
+  }
+
+  .bio-phred-readout {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 0.65rem;
+    margin: 0;
+  }
+
+  .bio-phred-readout > div {
+    padding: 0.55rem 0.7rem;
+    border-radius: 0.45rem;
+    background: var(--sl-color-bg-nav);
+    border: 1px solid var(--sl-color-hairline);
+  }
+
+  .bio-phred-readout dt {
+    font-size: 0.75rem;
+    color: var(--bio-muted-color);
+    margin: 0;
+  }
+
+  .bio-phred-readout dd {
+    margin: 0.15rem 0 0;
+    font-family: var(--sl-font-mono);
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--sl-color-text-accent);
+  }
+
+  .bio-coord-svg {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 480px;
+    block-size: auto;
+  }
+
+  .svg-muted {
+    fill: var(--sl-color-gray-2);
+  }
+
+  .svg-box {
+    fill: var(--sl-color-bg);
+    stroke: var(--sl-color-gray-4);
+    stroke-width: 1.5;
+  }
+
+  .svg-box-active {
+    fill: var(--bio-surface-tint);
+    stroke: var(--bio-border-accent);
+    stroke-width: 2;
+  }
+
+  .svg-base {
+    fill: var(--sl-color-white);
+    font-family: var(--sl-font-mono);
+  }
+
+  .svg-bar-bed {
+    fill: var(--bio-surface-tint);
+    stroke: var(--bio-border-accent);
+    stroke-width: 1.5;
+  }
+
+  .svg-bar-gff {
+    fill: var(--sl-color-bg);
+    stroke: var(--sl-color-gray-3);
+    stroke-width: 1.5;
+  }
+
+  .svg-bar-text {
+    fill: var(--sl-color-white);
+  }
+</style>

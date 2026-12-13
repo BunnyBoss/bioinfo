@@ -1,0 +1,110 @@
+---
+title: Biological File Formats Cheat Sheet
+description: Understand FASTA, FASTQ, SAM/BAM/CRAM, VCF, and GFF3/GTF—with interactive Phred+33 & coordinate visualizers.
+sidebar:
+  order: 1
+---
+
+import FormatVisualizer from '../../../components/FormatVisualizer.astro';
+
+Nearly every genomics and transcriptomics workflow transforms one plain-text (or compressed binary) biological format into another. Knowing these five formats solves half of beginner debugging.
+
+<FormatVisualizer />
+
+## Quick Overview Table
+
+| Format | Stores | Compressed / Binary Counterpart | Typical Tools |
+| :--- | :--- | :--- | :--- |
+| **FASTA** (`.fa`, `.fna`, `.faa`) | Nucleotide or protein sequences | `.fa.gz` (`bgzip` + `.fai` index) | `samtools faidx`, `seqtk` |
+| **FASTQ** (`.fq`, `.fastq`) | Raw sequencing reads + quality scores | `.fastq.gz` | `FastQC`, `fastp`, `trimmomatic` |
+| **SAM / BAM / CRAM** | Reads aligned to a reference genome | `BAM` (binary), `CRAM` (reference-compressed) | `bwa-mem2`, `STAR`, `samtools` |
+| **VCF** (`.vcf`) | Genetic variants (SNPs, indels) vs. reference | `.vcf.gz` + `.tbi` / `.csi` index (`BCF`) | `bcftools`, `GATK` |
+| **GFF3 / GTF** | Genomic feature coordinates (genes, exons, CDS) | `.gtf.gz` / `.gff3.gz` | `featureCounts`, `STAR`, `bedtools` |
+
+---
+
+## 1. FASTA — Sequence Only
+
+Every record has a header line starting with `>` followed by one or more sequence lines:
+
+```text
+>ENST00000367770.8 Homo sapiens BRCA1 transcript
+ATGGATTTATCTGCTCTTCGCGTTGAAGAAGTACAAAATGTCATTAATGCTATGCAGAAA
+ATCTTAGAGTGTCCCATCTGTCTGGAGTTGATCAAGGAACCTGTCTCCACAAAGTGTGAC
+```
+
+Quick sequence count in shell:
+
+```bash
+grep -c "^>" reference.fa
+```
+
+---
+
+## 2. FASTQ — Reads + Per-Base Quality
+
+Each sequencing read occupies **exactly 4 lines**:
+
+```text
+@READ_0001 length=75
+AGCTTAGCTAGCTACCTATATCTTGGTCTTGGCCG
++
+IIIIIIIIIIIIIIIIIIIIIIIIIHGGGFFFDDD
+```
+
+1. `@` read identifier
+2. Nucleotide sequence
+3. `+` separator
+4. **Phred+33 ASCII quality string** (`ord(char) - 33 = Q`)
+
+| Phred Score (`Q`) | Base Call Error Probability | Accuracy |
+| :--- | :--- | :--- |
+| `Q10` | 1 in 10 | 90% |
+| `Q20` | 1 in 100 | 99% |
+| `Q30` | 1 in 1,000 | 99.9% |
+
+Count reads in a gzipped FASTQ file safely:
+
+```bash
+zcat reads.fastq.gz | awk 'END { print NR / 4 }'
+```
+
+*(Never use `grep -c "^@"` on FASTQ—because `@` is ASCII 64, which equals `Q31` in quality lines!)*
+
+---
+
+## 3. SAM / BAM / CRAM — Aligned Reads
+
+- **SAM** is tab-delimited text with `@` header lines and 11 mandatory alignment fields (`QNAME`, `FLAG`, `RNAME`, `POS`, `MAPQ`, `CIGAR`, etc.).
+- **BAM** is BGZF-compressed binary SAM; **CRAM** compresses even further against the reference FASTA.
+- Always keep `.bam.bai` (or `.cram.crai`) index files alongside sorted alignments:
+
+```bash
+samtools sort -o aligned.sorted.bam aligned.sam
+samtools index aligned.sorted.bam
+samtools flagstat aligned.sorted.bam
+```
+
+---
+
+## 4. VCF — Variant Call Format
+
+Metadata lines start with `##`, the column header starts with `#CHROM`, and each variant row records chromosome, 1-based position, `REF`, `ALT`, `QUAL`, `FILTER`, `INFO`, and per-sample genotypes:
+
+```text
+##fileformat=VCFv4.2
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	SAMPLE1
+chr17	43094464	rs80357906	C	T	99	PASS	DP=48;AF=0.5	GT:DP	0/1:48
+```
+
+Filter passing variants cleanly with `bcftools`:
+
+```bash
+bcftools view -f PASS -i 'QUAL>=30' calls.vcf.gz -Oz -o calls.pass.vcf.gz
+```
+
+---
+
+## 5. GFF3 / GTF — Gene & Exon Annotations
+
+9-column tab-separated coordinate files (`seqid`, `source`, `type`, `start`, `end`, `score`, `strand`, `phase`, `attributes`). Note that **GFF3/GTF use 1-based inclusive coordinates**, whereas **BED files use 0-based half-open `[start, end)` coordinates**—the classic source of off-by-one bugs!

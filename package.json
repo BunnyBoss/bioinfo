@@ -1,0 +1,23 @@
+{
+  "name": "bioinfo-si",
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "deploy": "npm run build && wrangler deploy",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.3",
+    "astro": "~7.4.1",
+    "sharp": "^0.35.3",
+    "starlight-blog": "^0.31.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  }
+}

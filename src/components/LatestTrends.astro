@@ -1,0 +1,194 @@
+---
+import { getCollection } from 'astro:content';
+
+interface Props {
+  limit?: number;
+}
+
+const { limit = 3 } = Astro.props;
+
+const allDocs = await getCollection('docs');
+const posts = allDocs
+  .filter(
+    (entry) =>
+      entry.id.startsWith('trends/') &&
+      Boolean(entry.data.date) &&
+      !(import.meta.env.PROD && entry.data.draft),
+  )
+  .sort((a, b) => {
+    const aTime = a.data.date ? a.data.date.getTime() : 0;
+    const bTime = b.data.date ? b.data.date.getTime() : 0;
+    return bTime - aTime || a.data.title.localeCompare(b.data.title);
+  })
+  .slice(0, limit);
+
+const dateFormatter = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+});
+---
+
+<section class="bio-trends-wrap not-content" aria-labelledby="latest-trends-heading">
+  <div class="bio-trends-top">
+    <div>
+      <h2 id="latest-trends-heading" class="bio-trends-heading">Latest Bioinfo Trends</h2>
+      <p class="bio-muted-note">Fresh takes on workflow standards, AI in biology, and student career skills.</p>
+    </div>
+    <nav class="bio-pill-row" aria-label="Filter trends by topic">
+      <a href="/trends/" class="bio-pill bio-pill-accent">All Trends ↗</a>
+      <a href="/trends/tags/workflows/" class="bio-pill">#workflows</a>
+      <a href="/trends/tags/ai/" class="bio-pill">#ai</a>
+      <a href="/trends/tags/careers/" class="bio-pill">#careers</a>
+      <a href="/trends/rss.xml" class="bio-pill">RSS</a>
+    </nav>
+  </div>
+
+  <div class="bio-trends-grid">
+    {posts.map((post) => {
+      const href = `/${post.id.replace(/\/$/, '')}/`;
+      const formattedDate = post.data.date ? dateFormatter.format(post.data.date) : '';
+      const tags = Array.isArray(post.data.tags) ? post.data.tags.slice(0, 3) : [];
+      return (
+        <article class="bio-trend-card">
+          <header>
+            {formattedDate && (
+              <time datetime={post.data.date?.toISOString()} class="bio-trend-date">
+                {formattedDate}
+              </time>
+            )}
+            <h3 class="bio-trend-title">
+              <a href={href} class="card-link">{post.data.title}</a>
+            </h3>
+          </header>
+          <p class="bio-trend-desc">{post.data.description}</p>
+          <footer>
+            <div class="bio-pill-row">
+              {tags.map((tag) => (
+                <a href={`/trends/tags/${encodeURIComponent(tag)}/`} class="bio-pill">
+                  #{tag}
+                </a>
+              ))}
+            </div>
+          </footer>
+        </article>
+      );
+    })}
+  </div>
+</section>
+
+<style>
+  .bio-trends-wrap {
+    margin-block: 2rem;
+    container-type: inline-size;
+  }
+
+  .bio-trends-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-block-end: 1.15rem;
+  }
+
+  .bio-trends-heading {
+    margin: 0 0 0.25rem;
+    font-size: clamp(1.35rem, 1.1rem + 1vw, 1.85rem);
+    color: var(--sl-color-white);
+  }
+
+  .bio-trends-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+    grid-template-rows: auto 1fr auto;
+    gap: 1rem;
+  }
+
+  .bio-trend-card {
+    position: relative;
+    grid-row: span 3;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-rows: subgrid;
+    gap: 0.65rem;
+    padding: 1.15rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg-nav);
+    container-type: inline-size;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .bio-trend-card header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-inline-size: 0;
+  }
+
+  .bio-trend-date {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--sl-color-text-accent);
+  }
+
+  .bio-trend-title {
+    margin: 0;
+    font-size: clamp(1.02rem, 0.95rem + 1cqi, 1.2rem);
+    line-height: 1.35;
+  }
+
+  .bio-trend-title a.card-link {
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+
+  .bio-trend-title a.card-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .bio-trend-title a.card-link:focus-visible {
+    outline: none;
+  }
+
+  .bio-trend-card:has(a.card-link:hover) {
+    border-color: var(--bio-border-accent);
+    transform: translateY(-2px);
+  }
+
+  .bio-trend-card:has(a.card-link:focus-visible) {
+    outline: var(--bio-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .bio-trend-desc {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: var(--sl-color-gray-2);
+    min-inline-size: 0;
+  }
+
+  .bio-trend-card footer a:not(.card-link) {
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (forced-colors: active) {
+    .bio-trend-card {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bio-trend-card {
+      transition: none;
+    }
+    .bio-trend-card:has(a.card-link:hover) {
+      transform: none;
+    }
+  }
+</style>

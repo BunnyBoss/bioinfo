@@ -1,0 +1,36 @@
+---
+import { SITE_CONFIG } from '../config/site';
+
+interface Props {
+  heading?: string;
+  description?: string;
+}
+
+const {
+  heading = 'Stay updated with bioinfo.si Trends',
+  description = 'Get concise bioinformatics tutorials, workflow templates, and paper digests straight to your inbox.',
+} = Astro.props;
+
+const signupUrl = SITE_CONFIG.newsletter.signupUrl;
+---
+
+<div class="bio-cta-box not-content">
+  <h3>{heading}</h3>
+  <p>{description}</p>
+  {signupUrl ? (
+    <p style="margin-bottom: 0;">
+      <a
+        href={signupUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="bio-btn bio-btn-secondary"
+      >
+        Subscribe for Free ↗
+      </a>
+    </p>
+  ) : (
+    <p class="bio-muted-note">
+      Newsletter link not configured yet. Add your free Kit (up to 10,000 subscribers) or Substack URL in <code>src/config/site.ts</code> to activate this signup button.
+    </p>
+  )}
+</div>

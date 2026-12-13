@@ -1,0 +1,60 @@
+---
+import { getColabUrl, isGitHubConfigured } from '../config/site';
+
+interface Props {
+  /** Path relative to the repo root, e.g. "public/notebooks/01-fastq-qc-and-biopython.ipynb" */
+  notebookPath: string;
+  /** Human-friendly label for the lab */
+  title?: string;
+  /** Brief description of runtime / libraries installed inside the notebook */
+  runtimeNote?: string;
+}
+
+const {
+  notebookPath,
+  title = 'Run this lab in Google Colab',
+  runtimeNote = 'Runs free on Google Colab CPU runtime. All dependencies install inside the first cell.',
+} = Astro.props;
+
+const colabUrl = getColabUrl(notebookPath);
+const publicDownloadUrl = '/' + notebookPath.replace(/^public\//, '');
+const configured = isGitHubConfigured();
+---
+
+<div class="bio-colab-card not-content">
+  <div class="bio-colab-header">
+    <div>
+      <p class="bio-colab-title">{title}</p>
+      <p class="bio-muted-note">{runtimeNote}</p>
+    </div>
+    <div class="bio-colab-actions">
+      {configured && colabUrl ? (
+        <a
+          href={colabUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="bio-btn bio-btn-colab"
+        >
+          Open in Google Colab ↗
+        </a>
+      ) : (
+        <a
+          href="https://colab.research.google.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="bio-btn bio-btn-colab"
+        >
+          Launch Google Colab ↗
+        </a>
+      )}
+      <a href={publicDownloadUrl} download class="bio-btn bio-btn-secondary">
+        Download .ipynb
+      </a>
+    </div>
+  </div>
+  {!configured && (
+    <p class="bio-muted-note">
+      Setup tip: Set <code>github.owner</code> in <code>src/config/site.ts</code> after pushing to GitHub to turn the Colab button into a direct 1-click notebook link. Until then, download the <code>.ipynb</code> and upload it in Google Colab.
+    </p>
+  )}
+</div>

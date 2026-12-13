@@ -1,0 +1,36 @@
+---
+title: Bioinformatics Learning Roadmap
+description: An interactive 4-stage path from basic Unix and file formats to reproducible pipelines and specialization.
+sidebar:
+  order: 1
+---
+
+import InteractiveRoadmap from '../../../components/InteractiveRoadmap.astro';
+
+Whether you are a **biology student** touching the command line for the first time or a **computer science student** stepping into genomics, bioinformatics rewards learning in layers rather than trying to memorize dozens of tools at once.
+
+Use the interactive roadmap below to filter by your starting background and track completed milestones locally in your browser.
+
+<InteractiveRoadmap />
+
+## Stage Breakdown & Study Notes
+
+### Stage 1 — Data Literacy & Command Line (Weeks 1–3)
+Goal: comfortably inspect real biological files without Excel crashing.
+- Practice Unix pipes (`|`), `zcat`/`gzip -dc`, `grep`, `cut`, `sort`, and basic `awk` on tab-separated files.
+- Always isolate tools using `Miniforge` (`conda`/`mamba`) + `bioconda` and save `environment.yml`.
+
+### Stage 2 — Python & R for Biological Data (Weeks 4–8)
+Goal: manipulate tables, write reusable scripts, and plot diagnostics.
+- **Python track:** `Biopython` (`SeqIO`), `pandas`, `numpy`, `matplotlib`/`seaborn`, and `pysam` or `cyvcf2`.
+- **R / Bioconductor track:** `tidyverse` (`dplyr`, `ggplot2`), `DESeq2` or `edgeR`, and `GenomicRanges`.
+
+### Stage 3 — Workflow Frameworks & Containers (Weeks 9–12)
+Goal: turn one-off commands into automated pipelines that run identically on a laptop or HPC cluster (`Slurm`, cloud).
+- Learn **Nextflow** (`nf-core`) or **Snakemake** alongside **Docker** / **Apptainer**.
+
+### Stage 4 — Applied Domain & Portfolio
+
+:::tip[Portfolio tip for students]
+A clean GitHub repo containing one reproducible mini-pipeline (`Snakemake` or `Nextflow`), pinned `environment.yml`, test subset data, and clear QC plots stands out far more to labs and hiring managers than a list of certificates.
+:::
