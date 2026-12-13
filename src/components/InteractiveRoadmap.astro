@@ -202,6 +202,7 @@ const totalMilestones = stages.reduce((acc, s) => acc + s.milestones.length, 0);
 
 <script>
   const STORAGE_KEY = 'bioinfo-roadmap-progress-v1';
+  const TRACK_STORAGE_KEY = 'bioinfo-roadmap-track-v1';
 
   function initRoadmap() {
     const root = document.querySelector('[data-roadmap-root]');
@@ -220,10 +221,11 @@ const totalMilestones = stages.reduce((acc, s) => acc + s.milestones.length, 0);
       cs: 'CS / Coding Focus: prioritize biological file formats, Phred/indexing conventions, and statistical RNA-seq/AI validation.',
     };
 
-    function selectTrack(track: string, moveFocus = false) {
-      root.dataset.activeTrack = track;
+    function selectTrack(track: string, moveFocus = false, persist = true) {
+      const normalized = track in hints ? track : 'all';
+      root.dataset.activeTrack = normalized;
       for (const tab of tabs) {
-        const isSelected = tab.dataset.track === track;
+        const isSelected = tab.dataset.track === normalized;
         tab.setAttribute('aria-selected', String(isSelected));
         tab.tabIndex = isSelected ? 0 : -1;
         if (isSelected && moveFocus) {
@@ -231,8 +233,24 @@ const totalMilestones = stages.reduce((acc, s) => acc + s.milestones.length, 0);
         }
       }
       if (hint) {
-        hint.textContent = hints[track] ?? hints.all;
+        hint.textContent = hints[normalized] ?? hints.all;
       }
+      if (persist) {
+        try {
+          window.localStorage.setItem(TRACK_STORAGE_KEY, normalized);
+        } catch {
+          // Ignore storage errors in restricted browsing contexts
+        }
+      }
+    }
+
+    try {
+      const savedTrack = window.localStorage.getItem(TRACK_STORAGE_KEY);
+      if (savedTrack && savedTrack in hints) {
+        selectTrack(savedTrack, false, false);
+      }
+    } catch {
+      // Ignore storage errors
     }
 
     tabs.forEach((tab, index) => {

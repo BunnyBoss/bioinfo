@@ -1,0 +1,482 @@
+---
+const presets = [
+  {
+    label: 'BRCA1 Exon Fragment',
+    seq: '>BRCA1_fragment\nATGGATTTATCTGCTCTTCGCGTTGAAGAAGTACAAAATGTCATTAATGCTATGCAGAAAATCTTAGAGTGTCCC',
+  },
+  {
+    label: 'Kozak + GFP Start',
+    seq: 'GCCACCATGGTGAGCAAGGGCGAGGAGCTGTTCACCGGGGTGGTGCCCATCCTGGTCGAGCTGGACGGCGAC',
+  },
+  {
+    label: 'Short PCR Primer (20 bp)',
+    seq: 'GTAAAACGACGGCCAGTGAA',
+  },
+];
+---
+
+<section class="bio-seq-tool not-content" data-seq-root aria-label="Interactive DNA and RNA Sequence Toolkit">
+  <div class="bio-seq-header">
+    <div>
+      <label for="bio-seq-input" class="bio-seq-label">
+        Paste DNA or RNA sequence (optional FASTA <code>&gt;</code> header supported)
+      </label>
+      <p class="bio-muted-note" id="bio-seq-help">
+        Runs 100% locally in your browser—sequences never leave your device.
+      </p>
+    </div>
+    <div class="bio-pill-row" aria-label="Sample sequence presets">
+      {presets.map((p) => (
+        <button type="button" class="bio-pill bio-seq-preset" data-seq-preset={p.seq}>
+          {p.label}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <textarea
+    id="bio-seq-input"
+    class="bio-seq-textarea"
+    rows="4"
+    spellcheck="false"
+    autocorrect="off"
+    autocapitalize="none"
+    aria-describedby="bio-seq-help"
+    placeholder="ATGGATTTATCTGCTCTTCGC..."
+  >{presets[0].seq}</textarea>
+
+  <dl class="bio-seq-stats" aria-live="polite">
+    <div class="bio-stat-card">
+      <dt>Length</dt>
+      <dd data-stat-len>0 bp</dd>
+    </div>
+    <div class="bio-stat-card">
+      <dt>GC Content</dt>
+      <dd data-stat-gc>0.0%</dd>
+    </div>
+    <div class="bio-stat-card">
+      <dt>Basic Tm (oligo est.)</dt>
+      <dd data-stat-tm>—</dd>
+    </div>
+    <div class="bio-stat-card">
+      <dt>Base Counts</dt>
+      <dd data-stat-counts class="bio-counts-val">—</dd>
+    </div>
+  </dl>
+
+  <div class="bio-seq-outputs">
+    <div class="bio-out-block">
+      <div class="bio-out-head">
+        <span class="bio-out-title">Reverse Complement (5' → 3')</span>
+        <span class="bio-copy-wrap">
+          <button type="button" class="bio-copy-btn" command="--copy" commandfor="seq-out-revcomp" aria-label="Copy reverse complement sequence">
+            <span aria-hidden="true">⧉</span> Copy
+          </button>
+          <span class="bio-copy-tip" role="status"></span>
+        </span>
+      </div>
+      <pre class="bio-out-pre"><code id="seq-out-revcomp"></code></pre>
+    </div>
+
+    <div class="bio-out-block">
+      <div class="bio-out-head">
+        <span class="bio-out-title">mRNA Transcript (5' → 3')</span>
+        <span class="bio-copy-wrap">
+          <button type="button" class="bio-copy-btn" command="--copy" commandfor="seq-out-mrna" aria-label="Copy mRNA transcript sequence">
+            <span aria-hidden="true">⧉</span> Copy
+          </button>
+          <span class="bio-copy-tip" role="status"></span>
+        </span>
+      </div>
+      <pre class="bio-out-pre"><code id="seq-out-mrna"></code></pre>
+    </div>
+
+    <div class="bio-out-block">
+      <div class="bio-out-head">
+        <span class="bio-out-title">Frame +1 Protein Translation (Standard Genetic Code)</span>
+        <span class="bio-copy-wrap">
+          <button type="button" class="bio-copy-btn" command="--copy" commandfor="seq-out-prot" aria-label="Copy translated protein sequence">
+            <span aria-hidden="true">⧉</span> Copy
+          </button>
+          <span class="bio-copy-tip" role="status"></span>
+        </span>
+      </div>
+      <pre class="bio-out-pre"><code id="seq-out-prot"></code></pre>
+    </div>
+  </div>
+</section>
+
+<script>
+  const COMP_DNA: Record<string, string> = {
+    A: 'T', T: 'A', U: 'A', G: 'C', C: 'G',
+    R: 'Y', Y: 'R', S: 'S', W: 'W', K: 'M', M: 'K',
+    B: 'V', V: 'B', D: 'H', H: 'D', N: 'N',
+  };
+
+  const CODON_TABLE: Record<string, string> = {
+    UUU: 'F', UUC: 'F', UUA: 'L', UUG: 'L',
+    UCU: 'S', UCC: 'S', UCA: 'S', UCG: 'S',
+    UAU: 'Y', UAC: 'Y', UAA: '*', UAG: '*',
+    UGU: 'C', UGC: 'C', UGA: '*', UGG: 'W',
+    CUU: 'L', CUC: 'L', CUA: 'L', CUG: 'L',
+    CCU: 'P', CCC: 'P', CCA: 'P', CCG: 'P',
+    CAU: 'H', CAC: 'H', CAA: 'Q', CAG: 'Q',
+    CGU: 'R', CGC: 'R', CGA: 'R', CGG: 'R',
+    AUU: 'I', AUC: 'I', AUA: 'I', AUG: 'M',
+    ACU: 'T', ACC: 'T', ACA: 'T', ACG: 'T',
+    AAU: 'N', AAC: 'N', AAA: 'K', AAG: 'K',
+    AGU: 'S', AGC: 'S', AGA: 'R', AGG: 'R',
+    GUU: 'V', GUC: 'V', GUA: 'V', GUG: 'V',
+    GCU: 'A', GCC: 'A', GCA: 'A', GCG: 'A',
+    GAU: 'D', GAC: 'D', GAA: 'E', GAG: 'E',
+    GGU: 'G', GGC: 'G', GGA: 'G', GGG: 'G',
+  };
+
+  function cleanSequence(raw: string): string {
+    return raw
+      .split(/\r?\n/)
+      .filter((line) => !line.trim().startsWith('>'))
+      .join('')
+      .replace(/[^A-Za-z]/g, '')
+      .toUpperCase();
+  }
+
+  function initSequenceToolkit() {
+    const root = document.querySelector('[data-seq-root]');
+    if (!(root instanceof HTMLElement)) return;
+
+    const input = root.querySelector<HTMLTextAreaElement>('#bio-seq-input');
+    const statLen = root.querySelector<HTMLElement>('[data-stat-len]');
+    const statGc = root.querySelector<HTMLElement>('[data-stat-gc]');
+    const statTm = root.querySelector<HTMLElement>('[data-stat-tm]');
+    const statCounts = root.querySelector<HTMLElement>('[data-stat-counts]');
+
+    const outRevComp = root.querySelector<HTMLElement>('#seq-out-revcomp');
+    const outMrna = root.querySelector<HTMLElement>('#seq-out-mrna');
+    const outProt = root.querySelector<HTMLElement>('#seq-out-prot');
+    const presets = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-seq-preset]'));
+
+    function compute() {
+      const seq = cleanSequence(input?.value || '');
+      const len = seq.length;
+      if (len === 0) {
+        if (statLen) statLen.textContent = '0 bp';
+        if (statGc) statGc.textContent = '0.0%';
+        if (statTm) statTm.textContent = '—';
+        if (statCounts) statCounts.textContent = '—';
+        if (outRevComp) outRevComp.textContent = 'Enter a valid DNA/RNA sequence above.';
+        if (outMrna) outMrna.textContent = '—';
+        if (outProt) outProt.textContent = '—';
+        return;
+      }
+
+      let a = 0, t = 0, g = 0, c = 0, u = 0, other = 0;
+      for (const ch of seq) {
+        if (ch === 'A') a++;
+        else if (ch === 'T') t++;
+        else if (ch === 'G') g++;
+        else if (ch === 'C') c++;
+        else if (ch === 'U') u++;
+        else other++;
+      }
+
+      const gcPct = (((g + c) / len) * 100).toFixed(1);
+      const isRna = u > 0 && t === 0;
+      const unit = isRna ? 'nt' : 'bp';
+
+      let tmStr = '— (too short)';
+      if (len >= 5 && len <= 13) {
+        const tm = 2 * (a + t + u) + 4 * (g + c);
+        tmStr = `${tm.toFixed(1)} °C`;
+      } else if (len > 13 && len <= 60) {
+        const tm = 64.9 + (41 * (g + c - 16.4)) / len;
+        tmStr = `${tm.toFixed(1)} °C`;
+      } else if (len > 60) {
+        tmStr = 'Oligo range <= 60 bp';
+      }
+
+      const revComp = seq
+        .split('')
+        .reverse()
+        .map((ch) => {
+          const mapped = COMP_DNA[ch] ?? 'N';
+          return isRna && mapped === 'T' ? 'U' : mapped;
+        })
+        .join('');
+
+      const mrna = seq.replace(/T/g, 'U');
+      const codons: string[] = [];
+      for (let i = 0; i + 2 < mrna.length; i += 3) {
+        const triplet = mrna.slice(i, i + 3);
+        codons.push(CODON_TABLE[triplet] ?? 'X');
+      }
+
+      if (statLen) statLen.textContent = `${len} ${unit}`;
+      if (statGc) statGc.textContent = `${gcPct}%`;
+      if (statTm) statTm.textContent = tmStr;
+      if (statCounts) {
+        const parts = [`A:${a}`, isRna ? `U:${u}` : `T:${t}`, `G:${g}`, `C:${c}`];
+        if (other > 0) parts.push(`Other:${other}`);
+        statCounts.textContent = parts.join(' ');
+      }
+
+      if (outRevComp) outRevComp.textContent = revComp;
+      if (outMrna) outMrna.textContent = mrna;
+      if (outProt) outProt.textContent = codons.length ? codons.join('') : 'Need >= 3 bases for 1 codon.';
+    }
+
+    input?.addEventListener('input', compute);
+    presets.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const seq = btn.dataset.seqPreset;
+        if (!seq || !input) return;
+        input.value = seq;
+        compute();
+      });
+    });
+
+    // Accessible copy button logic (Invoker Commands + fallback, external status bubble)
+    const timers = new WeakMap<HTMLButtonElement, number>();
+    let lastMessage = '';
+
+    function reportCopy(button: HTMLButtonElement, ok: boolean) {
+      const tip = button.nextElementSibling;
+      if (!(tip instanceof HTMLElement)) return;
+      const existing = timers.get(button);
+      if (existing) window.clearTimeout(existing);
+      button.removeAttribute('data-copied');
+      button.removeAttribute('data-failed');
+
+      let message = ok ? 'Copied' : 'Copy failed';
+      if (message === lastMessage) message += '\u00A0';
+      lastMessage = message;
+
+      tip.textContent = '';
+      void button.offsetWidth;
+      button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+      requestAnimationFrame(() => {
+        tip.textContent = message;
+      });
+      timers.set(
+        button,
+        window.setTimeout(() => {
+          button.removeAttribute('data-copied');
+          button.removeAttribute('data-failed');
+          tip.textContent = '';
+        }, 2000),
+      );
+    }
+
+    async function copyTarget(button: HTMLButtonElement, target: HTMLElement) {
+      const text = target.innerText.trim();
+      if (!text || text === '—') return;
+      try {
+        await navigator.clipboard.writeText(text);
+        reportCopy(button, true);
+      } catch {
+        reportCopy(button, false);
+      }
+    }
+
+    if ('CommandEvent' in window) {
+      document.addEventListener(
+        'command',
+        (event: Event) => {
+          const ce = event as Event & { command?: string; source?: Element | null };
+          if (ce.command === '--copy' && ce.source instanceof HTMLButtonElement && ce.target instanceof HTMLElement && root.contains(ce.source)) {
+            copyTarget(ce.source, ce.target);
+          }
+        },
+        true,
+      );
+    } else {
+      root.addEventListener('click', (event) => {
+        const targetEl = event.target as HTMLElement | null;
+        const btn = targetEl?.closest<HTMLButtonElement>('button[command="--copy"]');
+        if (!btn) return;
+        const forId = btn.getAttribute('commandfor');
+        const target = forId ? document.getElementById(forId) : null;
+        if (target) copyTarget(btn, target);
+      });
+    }
+
+    compute();
+  }
+
+  initSequenceToolkit();
+</script>
+
+<style>
+  .bio-seq-tool {
+    margin-block: 1.5rem;
+    padding: 1.15rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg-nav);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    container-type: inline-size;
+  }
+
+  .bio-seq-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .bio-seq-label {
+    display: block;
+    font-weight: 600;
+    color: var(--sl-color-white);
+    margin-block-end: 0.25rem;
+  }
+
+  .bio-seq-preset {
+    cursor: pointer;
+  }
+
+  .bio-seq-textarea {
+    inline-size: 100%;
+    min-block-size: 5.5rem;
+    padding: 0.75rem;
+    border-radius: 0.55rem;
+    border: 1px solid var(--sl-color-gray-4);
+    background: var(--sl-color-bg);
+    color: var(--sl-color-white);
+    font-family: var(--sl-font-mono);
+    font-size: max(1rem, 0.95em);
+    line-height: 1.45;
+    resize: vertical;
+  }
+
+  .bio-seq-textarea:focus-visible {
+    outline: var(--bio-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .bio-seq-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 0.65rem;
+    margin: 0;
+  }
+
+  .bio-stat-card {
+    padding: 0.65rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg);
+  }
+
+  .bio-stat-card dt {
+    font-size: 0.75rem;
+    color: var(--bio-muted-color);
+    margin: 0;
+  }
+
+  .bio-stat-card dd {
+    margin: 0.2rem 0 0;
+    font-family: var(--sl-font-mono);
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--sl-color-text-accent);
+  }
+
+  .bio-counts-val {
+    font-size: 0.84rem !important;
+  }
+
+  .bio-seq-outputs {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .bio-out-block {
+    border-radius: 0.55rem;
+    border: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg);
+    padding: 0.7rem 0.85rem;
+    min-inline-size: 0;
+  }
+
+  .bio-out-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-block-end: 0.4rem;
+  }
+
+  .bio-out-title {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+
+  .bio-copy-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .bio-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-inline-size: 24px;
+    min-block-size: 28px;
+    padding: 0.2rem 0.55rem;
+    border-radius: 0.4rem;
+    border: 1px solid var(--sl-color-gray-4);
+    background: var(--sl-color-bg-nav);
+    color: var(--sl-color-white);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .bio-copy-btn[data-copied] {
+    border-color: var(--bio-ok-color);
+    color: var(--bio-ok-color);
+  }
+
+  .bio-copy-btn[data-failed] {
+    border-color: var(--bio-warn-color);
+    color: var(--bio-warn-color);
+  }
+
+  .bio-copy-tip {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--bio-ok-color);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .bio-copy-btn[data-copied] + .bio-copy-tip,
+  .bio-copy-btn[data-failed] + .bio-copy-tip {
+    opacity: 1;
+  }
+
+  .bio-out-pre {
+    margin: 0;
+    overflow-x: auto;
+    font-family: var(--sl-font-mono);
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: var(--sl-color-gray-1);
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bio-copy-tip {
+      transition: none;
+    }
+  }
+</style>

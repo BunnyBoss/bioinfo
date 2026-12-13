@@ -1,0 +1,340 @@
+<section class="bio-topic-form-wrap not-content" aria-labelledby="topic-form-heading">
+  <h3 id="topic-form-heading">Suggest a Tutorial or Ask a Question</h3>
+  <p class="bio-muted-note">
+    Tell us which bioinformatics topic, workflow framework, or Colab notebook you want next—or reach out regarding sponsorships.
+  </p>
+
+  <div id="topic-form-thanks" class="bio-form-thanks" role="status" hidden>
+    <strong>Thanks!</strong> Your submission was received.
+  </div>
+
+  <form
+    name="topic-suggestion"
+    method="POST"
+    data-netlify="true"
+    netlify-honeypot="bot-field"
+    action="/support/?submitted=1"
+    class="bio-topic-form"
+    data-topic-form
+  >
+    <input type="hidden" name="form-name" value="topic-suggestion" />
+
+    <p class="bio-visually-hidden" aria-hidden="true">
+      <label>
+        Leave this field empty:
+        <input name="bot-field" tabindex="-1" autocomplete="off" />
+      </label>
+    </p>
+
+    <fieldset class="bio-fieldset">
+      <legend>Topic category</legend>
+      <div class="bio-radio-group">
+        <label class="bio-radio-item">
+          <input type="radio" name="category" value="Tutorial / Basics" checked />
+          <span>Tutorial / Basics</span>
+        </label>
+        <label class="bio-radio-item">
+          <input type="radio" name="category" value="Workflow Frameworks" />
+          <span>Workflow Frameworks</span>
+        </label>
+        <label class="bio-radio-item">
+          <input type="radio" name="category" value="Trends & Papers" />
+          <span>Trends &amp; Papers</span>
+        </label>
+        <label class="bio-radio-item">
+          <input type="radio" name="category" value="Sponsorship / Other" />
+          <span>Sponsorship / Other</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="bio-field">
+      <label for="topic-message">
+        Topic, tutorial idea, or message <span aria-hidden="true">*</span>
+      </label>
+      <span id="topic-message-hint" class="bio-field-hint">
+        At least 5 characters (e.g., "Single-cell QC with Scanpy in Colab").
+      </span>
+      <textarea
+        id="topic-message"
+        name="message"
+        rows="3"
+        required
+        minlength="5"
+        aria-describedby="topic-message-hint"
+        data-error="topic-message-error"
+      ></textarea>
+      <span id="topic-message-error" class="bio-error-msg">
+        <span role="img" aria-label="Error">⚠</span> Please enter at least 5 characters describing your topic or message.
+      </span>
+    </div>
+
+    <div class="bio-field">
+      <label for="topic-email">Reply email (optional)</label>
+      <span id="topic-email-hint" class="bio-field-hint">
+        Format: you@example.com — only used if you want a reply.
+      </span>
+      <input
+        type="email"
+        id="topic-email"
+        name="email"
+        autocomplete="email"
+        autocorrect="off"
+        autocapitalize="none"
+        spellcheck="false"
+        enterkeyhint="done"
+        aria-describedby="topic-email-hint"
+        data-error="topic-email-error"
+      />
+      <span id="topic-email-error" class="bio-error-msg">
+        <span role="img" aria-label="Error">⚠</span> Enter a valid email address such as you@example.com, or leave blank.
+      </span>
+    </div>
+
+    <button type="submit" class="bio-btn bio-btn-colab bio-submit-btn">
+      Send Suggestion
+    </button>
+  </form>
+</section>
+
+<script>
+  function initTopicForm() {
+    const thanks = document.getElementById('topic-form-thanks');
+    if (thanks && new URLSearchParams(window.location.search).get('submitted') === '1') {
+      thanks.removeAttribute('hidden');
+    }
+
+    const form = document.querySelector<HTMLFormElement>('[data-topic-form]');
+    if (!form) return;
+
+    const announcer = document.createElement('div');
+    announcer.setAttribute('aria-live', 'polite');
+    announcer.classList.add('bio-visually-hidden');
+    document.body.append(announcer);
+
+    const flagged = new WeakSet<Element>();
+    const announced = new WeakSet<Element>();
+    let timer: number | undefined;
+    let announcedField: Element | undefined;
+
+    function linkError(el: HTMLElement, shown: boolean) {
+      const errorId = el.dataset.error;
+      if (!errorId) return;
+      const ids = (el.getAttribute('aria-describedby') || '')
+        .split(/\s+/)
+        .filter((id) => id && id !== errorId);
+      if (shown) ids.push(errorId);
+      if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+      else el.removeAttribute('aria-describedby');
+    }
+
+    function syncAria(el: EventTarget | null, announce = false) {
+      if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) {
+        return;
+      }
+      let invalid = false;
+      try {
+        invalid = el.matches(':user-invalid');
+      } catch {
+        invalid = !el.validity.valid && el.classList.contains('bio-user-interacted');
+      }
+
+      if (invalid) {
+        el.setAttribute('aria-invalid', 'true');
+        linkError(el, true);
+        flagged.add(el);
+        if (announce && !announced.has(el)) {
+          const errorEl = el.dataset.error ? document.getElementById(el.dataset.error) : null;
+          if (errorEl) {
+            window.clearTimeout(timer);
+            announcer.textContent = '';
+            announcedField = el;
+            timer = window.setTimeout(() => {
+              announcer.textContent = errorEl.textContent?.trim() ?? '';
+            }, 400);
+          }
+          announced.add(el);
+        }
+      } else if (flagged.has(el) || el.getAttribute('aria-invalid') !== 'true') {
+        el.setAttribute('aria-invalid', 'false');
+        linkError(el, false);
+        flagged.delete(el);
+        announced.delete(el);
+        if (announcedField === el) {
+          window.clearTimeout(timer);
+          announcer.textContent = '';
+        }
+      }
+    }
+
+    form.querySelectorAll('input, textarea, select').forEach((el) => syncAria(el));
+
+    form.addEventListener(
+      'blur',
+      (e) => {
+        if (e.target instanceof HTMLElement) e.target.classList.add('bio-user-interacted');
+        syncAria(e.target, true);
+      },
+      true,
+    );
+
+    form.addEventListener('input', (e) => {
+      if (e.target instanceof HTMLElement && e.target.hasAttribute('aria-invalid')) {
+        syncAria(e.target);
+      }
+    });
+
+    form.addEventListener(
+      'invalid',
+      (e) => {
+        if (e.target instanceof HTMLElement) e.target.classList.add('bio-user-interacted');
+        announced.add(e.target as Element);
+        syncAria(e.target);
+      },
+      true,
+    );
+
+    form.addEventListener('submit', () => {
+      const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+      if (submitBtn && form.checkValidity()) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Sending...';
+      }
+    });
+  }
+
+  initTopicForm();
+</script>
+
+<style>
+  .bio-topic-form-wrap {
+    margin-block: 1.75rem;
+    padding: 1.25rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg-nav);
+  }
+
+  .bio-topic-form-wrap h3 {
+    margin: 0 0 0.35rem;
+    color: var(--sl-color-white);
+  }
+
+  .bio-form-thanks {
+    margin-block: 0.9rem;
+    padding: 0.75rem 0.95rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--bio-ok-color);
+    background: var(--bio-surface-tint);
+    color: var(--sl-color-white);
+  }
+
+  .bio-topic-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    margin-block-start: 1rem;
+  }
+
+  .bio-fieldset {
+    margin: 0;
+    padding: 0.75rem 0.9rem;
+    border-radius: 0.55rem;
+    border: 1px solid var(--sl-color-hairline);
+  }
+
+  .bio-fieldset legend {
+    padding-inline: 0.35rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+
+  .bio-radio-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    margin-block-start: 0.25rem;
+  }
+
+  .bio-radio-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.9rem;
+    color: var(--sl-color-white);
+    cursor: pointer;
+    min-block-size: 2.25rem;
+  }
+
+  .bio-field {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+  }
+
+  .bio-field label {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+
+  .bio-field-hint {
+    font-size: 0.82rem;
+    color: var(--bio-muted-color);
+  }
+
+  .bio-field input,
+  .bio-field textarea {
+    inline-size: 100%;
+    padding: 0.65rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--sl-color-gray-4);
+    background: var(--sl-color-bg);
+    color: var(--sl-color-white);
+    font: inherit;
+    font-size: max(1rem, 1em);
+    min-block-size: 48px;
+    box-sizing: border-box;
+  }
+
+  .bio-field input:focus-visible,
+  .bio-field textarea:focus-visible {
+    outline: var(--bio-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .bio-error-msg {
+    display: none;
+    font-size: 0.85rem;
+    color: var(--bio-warn-color);
+    font-weight: 600;
+  }
+
+  .bio-field :is(input, textarea):user-invalid {
+    border-color: var(--bio-warn-color);
+  }
+
+  .bio-field :is(input, textarea):user-invalid + .bio-error-msg {
+    display: block;
+  }
+
+  .bio-submit-btn {
+    align-self: flex-start;
+    min-block-size: 48px;
+    cursor: pointer;
+  }
+
+  .bio-visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+</style>

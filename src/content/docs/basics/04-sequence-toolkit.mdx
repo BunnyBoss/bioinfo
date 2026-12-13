@@ -1,0 +1,25 @@
+---
+title: "DNA & RNA Sequence Toolkit"
+description: Compute GC%, reverse complement, mRNA transcription, basic primer Tm, and Frame +1 protein translation directly in your browser.
+sidebar:
+  order: 4
+---
+
+import SequenceToolkit from '../../../components/SequenceToolkit.astro';
+
+Understanding strand orientation (`5' → 3'`), base-pairing rules, GC content, and reading frames is essential before running alignment, PCR primer checks, or ORF prediction.
+
+<SequenceToolkit />
+
+## Why Reverse Complement Matters
+
+DNA is double-stranded and **antiparallel**:
+
+1. **Complement (`3' → 5'`):** swaps `A ↔ T` and `G ↔ C`, which still reads backward relative to the opposite strand's `5' → 3'` direction.
+2. **Reverse Complement (`5' → 3'`):** reverses the complemented strand so it reads in standard `5' → 3'` biological order—what aligners, BLAST, and reverse PCR primers actually use.
+
+## Interpreting Basic Outputs
+
+- **GC Content (%):** Higher GC% increases double-helix thermal stability because `G≡C` pairs form three hydrogen bonds versus two in `A=T`.
+- **Oligo T<sub>m</sub> Estimate:** For short primers (`5–13 bp`), uses the Wallace estimate (`2(A+T) + 4(G+C)`); for `14–60 bp` oligos, uses a standard basic salt-adjusted approximation. For actual lab primer design, always verify secondary structure and salt conditions in tools like **Primer3**.
+- **Frame +1 Translation:** Translates non-overlapping triplets starting at base 1 using the standard genetic code (`AUG` = `M`, stop codons = `*`).
